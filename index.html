@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Tracker" />
+  <title>Daily Tracker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=Spacing+Mono&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0c0b;
+      --surface: #181614;
+      --surface2: #211e1b;
+      --border: #2a2623;
+      --text: #ede8e0;
+      --muted: #7a7166;
+      --dim: #4a4540;
+      --accent: #c8b99a;
+      --beer: #D4860A;
+      --wine: #8B1A4A;
+      --cocktail: #1A7A6E;
+      --whiskey: #A0522D;
+      --seltzer: #2A6496;
+      --weed: #3A7D44;
+      --safe: #3A7D44;
+      --syncing: #D4860A;
+      --error-bg: #2a1010;
+      --error-border: #5a2020;
+      --error-text: #e08080;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior: none;
+    }
+
+    #app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 80px;
+    }
+
+    /* HEADER */
+    header {
+      padding: 48px 20px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-label {
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .header-date {
+      font-size: 26px;
+      font-weight: 300;
+      letter-spacing: 0.02em;
+      color: var(--text);
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .total-badge {
+      background: var(--surface2);
+      border-radius: 20px;
+      padding: 4px 14px;
+      font-size: 12px;
+      color: var(--accent);
+      letter-spacing: 0.06em;
+    }
+
+    .sync-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--safe);
+      transition: background 0.3s;
+      flex-shrink: 0;
+    }
+    .sync-dot.syncing { background: var(--syncing); }
+
+    /* ERROR */
+    .error-banner {
+      margin: 10px 16px 0;
+      background: var(--error-bg);
+      border: 1px solid var(--error-border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: var(--error-text);
+      display: none;
+    }
+    .error-banner.visible { display: block; }
+
+    /* GRID */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 20px 16px;
+    }
+
+    .sub-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.12s, border-color 0.12s, transform 0.1s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .sub-btn:active { transform: scale(0.95); }
+    .sub-btn.flash { transform: scale(0.95); }
+
+    .sub-emoji { font-size: 36px; line-height: 1; }
+    .sub-count {
+      font-size: 30px;
+      font-weight: 600;
+      line-height: 1;
+      transition: color 0.12s;
+    }
+    .sub-label {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    /* UNDO */
+    .undo-row {
+      padding: 0 16px 4px;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .undo-btn {
+      background: transparent;
+      border: none;
+      color: var(--dim);
+      font-size: 13px;
+      cursor: pointer;
+      letter-spacing: 0.05em;
+      padding: 6px 0;
+      font-family: inherit;
+    }
+
+    /* TIMELINE */
+    .timeline { padding: 0 16px; }
+    .timeline-head {
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--dim);
+      margin-bottom: 10px;
+    }
+    .timeline-empty {
+      color: #2e2b28;
+      font-size: 13px;
+      font-style: italic;
+    }
+    .timeline-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid #181614;
+    }
+    .timeline-emoji { font-size: 18px; }
+    .timeline-label { flex: 1; font-size: 14px; color: var(--accent); }
+    .timeline-time { font-size: 11px; color: var(--dim); font-family: monospace; }
+
+    /* NAV */
+    nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      display: flex;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .nav-btn {
+      flex: 1;
+      padding: 14px 0;
+      background: transparent;
+      border: none;
+      color: var(--dim);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: inherit;
+      transition: color 0.15s;
+    }
+    .nav-btn.active { color: var(--accent); }
+
+    /* VIEWS */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* HISTORY */
+    .history-day {
+      padding: 16px 16px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .history-day-title {
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .history-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 13px;
+      color: var(--accent);
+    }
+
+    /* EXPORT */
+    .export-hint {
+      padding: 16px 16px 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .export-box {
+      margin: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      font-size: 12px;
+      color: #7a7060;
+      white-space: pre-wrap;
+      font-family: monospace;
+      line-height: 1.7;
+      max-height: 340px;
+      overflow-y: auto;
+    }
+    .copy-btn {
+      margin: 0 16px;
+      background: var(--surface2);
+      border: none;
+      border-radius: 10px;
+      color: var(--accent);
+      padding: 13px;
+      width: calc(100% - 32px);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .empty-state {
+      padding: 48px 16px;
+      text-align: center;
+      color: var(--dim);
+      font-size: 14px;
+      font-style: italic;
+    }
+
+    .loader {
+      padding: 60px 16px;
+      text-align: center;
+      color: var(--dim);
+      font-size: 13px;
+      letter-spacing: 0.08em;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .loading .sync-dot { animation: pulse 1.2s infinite; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="header-label">Daily Tracker</div>
+    <div class="header-date" id="header-date">—</div>
+    <div class="status-row">
+      <span class="total-badge" id="total-badge">Loading…</span>
+      <span class="sync-dot" id="sync-dot"></span>
+    </div>
+  </header>
+
+  <div class="error-banner" id="error-banner"></div>
+
+  <!-- TODAY VIEW -->
+  <div class="view active" id="view-today">
+    <div class="grid" id="substance-grid"></div>
+    <div class="undo-row">
+      <button class="undo-btn" onclick="undoLast()">↩ Undo last</button>
+    </div>
+    <div class="timeline">
+      <div class="timeline-head">Today's log</div>
+      <div id="timeline-list"></div>
+    </div>
+  </div>
+
+  <!-- HISTORY VIEW -->
+  <div class="view" id="view-history">
+    <div id="history-list"></div>
+  </div>
+
+  <!-- EXPORT VIEW -->
+  <div class="view" id="view-export">
+    <div class="export-hint">Copy this and paste into Claude to analyze your patterns.</div>
+    <div class="export-box" id="export-box"></div>
+    <button class="copy-btn" onclick="copyExport()">📋 Copy to Clipboard</button>
+  </div>
+
+  <nav>
+    <button class="nav-btn active" onclick="setView('today', this)">Today</button>
+    <button class="nav-btn" onclick="setView('history', this)">History</button>
+    <button class="nav-btn" onclick="setView('export', this)">Export</button>
+  </nav>
+</div>
+
+<script>
+  const SUPABASE_URL = "https://feucecqkvxetfsicozel.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_aA_zPRrOH8FhsDFte3RK7g_WXWFMP73";
+
+  const SUBSTANCES = [
+    { id: "beer",     label: "Beer",     emoji: "🍺", color: "#D4860A" },
+    { id: "wine",     label: "Wine",     emoji: "🍷", color: "#8B1A4A" },
+    { id: "cocktail", label: "Cocktail", emoji: "🍹", color: "#1A7A6E" },
+    { id: "whiskey",  label: "Whiskey",  emoji: "🥃", color: "#A0522D" },
+    { id: "seltzer",  label: "Seltzer",  emoji: "🫧", color: "#2A6496" },
+    { id: "weed",     label: "Cannabis", emoji: "🌿", color: "#3A7D44" },
+  ];
+
+  let entries = [];
+  let currentView = "today";
+
+  function getTodayKey() {
+    return new Date().toISOString().split("T")[0];
+  }
+
+  function formatTime(iso) {
+    return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function formatDate(dateStr) {
+    const [y, m, d] = dateStr.split("-");
+    return new Date(y, m - 1, d).toLocaleDateString([], {
+      weekday: "short", month: "short", day: "numeric"
+    });
+  }
+
+  async function sbFetch(path, options = {}) {
+    const { prefer, body, method = "GET" } = options;
+    const headers = {
+      "apikey": SUPABASE_ANON_KEY,
+      "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+      "Content-Type": "application/json",
+    };
+    if (prefer) headers["Prefer"] = prefer;
+    const res = await fetch(`${SUPABASE_URL}/rest/v1${path}`, {
+      method, headers, body: body ? JSON.stringify(body) : undefined,
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const text = await res.text();
+    return text ? JSON.parse(text) : null;
+  }
+
+  function setSyncing(active) {
+    const dot = document.getElementById("sync-dot");
+    if (active) dot.classList.add("syncing");
+    else dot.classList.remove("syncing");
+  }
+
+  function showError(msg) {
+    const el = document.getElementById("error-banner");
+    el.textContent = "⚠️ " + msg;
+    el.classList.add("visible");
+    setTimeout(() => el.classList.remove("visible"), 4000);
+  }
+
+  async function fetchEntries() {
+    try {
+      setSyncing(true);
+      const data = await sbFetch("/substance_log?select=*&order=logged_at.desc&limit=500");
+      entries = data || [];
+      render();
+    } catch (e) {
+      showError("Could not load data. Check your connection.");
+      document.getElementById("total-badge").textContent = "Connection error";
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  async function logItem(substanceId) {
+    const btn = document.getElementById("btn-" + substanceId);
+    btn.classList.add("flash");
+    const sub = SUBSTANCES.find(s => s.id === substanceId);
+    btn.style.background = sub.color;
+    btn.style.borderColor = sub.color;
+    setTimeout(() => {
+      btn.classList.remove("flash");
+      btn.style.background = "";
+      btn.style.borderColor = "";
+    }, 500);
+
+    setSyncing(true);
+    try {
+      const newEntry = {
+        substance: substanceId,
+        logged_at: new Date().toISOString(),
+        date: getTodayKey(),
+      };
+      const saved = await sbFetch("/substance_log?select=*", {
+        method: "POST",
+        prefer: "return=representation",
+        body: newEntry,
+      });
+      const record = Array.isArray(saved) ? saved[0] : saved;
+      entries.unshift(record);
+      render();
+    } catch (e) {
+      showError("Failed to save. Try again.");
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  async function undoLast() {
+    const todayEntries = entries.filter(e => e.date === getTodayKey());
+    if (!todayEntries.length) return;
+    const last = todayEntries[0];
+    setSyncing(true);
+    try {
+      await sbFetch(`/substance_log?id=eq.${last.id}`, { method: "DELETE" });
+      entries = entries.filter(e => e.id !== last.id);
+      render();
+    } catch {
+      showError("Failed to undo.");
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  function render() {
+    const todayKey = getTodayKey();
+    const todayEntries = entries.filter(e => e.date === todayKey);
+    const total = todayEntries.length;
+
+    // Header
+    document.getElementById("header-date").textContent = formatDate(todayKey);
+    document.getElementById("total-badge").textContent =
+      total === 0 ? "Nothing logged yet" : `${total} item${total !== 1 ? "s" : ""} today`;
+
+    // Grid buttons
+    const grid = document.getElementById("substance-grid");
+    grid.innerHTML = "";
+    SUBSTANCES.forEach(sub => {
+      const count = todayEntries.filter(e => e.substance === sub.id).length;
+      const btn = document.createElement("button");
+      btn.className = "sub-btn";
+      btn.id = "btn-" + sub.id;
+      btn.onclick = () => logItem(sub.id);
+      btn.innerHTML = `
+        <span class="sub-emoji">${sub.emoji}</span>
+        <span class="sub-count" style="color:${sub.color}">${count}</span>
+        <span class="sub-label">${sub.label}</span>
+      `;
+      grid.appendChild(btn);
+    });
+
+    // Timeline
+    const tl = document.getElementById("timeline-list");
+    tl.innerHTML = "";
+    if (todayEntries.length === 0) {
+      tl.innerHTML = `<div class="timeline-empty">Tap a button above to log</div>`;
+    } else {
+      todayEntries.forEach(e => {
+        const sub = SUBSTANCES.find(s => s.id === e.substance);
+        const item = document.createElement("div");
+        item.className = "timeline-item";
+        item.innerHTML = `
+          <span class="timeline-emoji">${sub?.emoji}</span>
+          <span class="timeline-label">${sub?.label}</span>
+          <span class="timeline-time">${formatTime(e.logged_at)}</span>
+        `;
+        tl.appendChild(item);
+      });
+    }
+
+    // History
+    const pastDays = [...new Set(entries.filter(e => e.date !== todayKey).map(e => e.date))]
+      .sort((a, b) => b.localeCompare(a));
+    const hl = document.getElementById("history-list");
+    hl.innerHTML = "";
+    if (pastDays.length === 0) {
+      hl.innerHTML = `<div class="empty-state">No history yet — come back tomorrow.</div>`;
+    } else {
+      pastDays.forEach(day => {
+        const dayEntries = entries.filter(e => e.date === day);
+        const counts = {};
+        dayEntries.forEach(e => { counts[e.substance] = (counts[e.substance] || 0) + 1; });
+        const div = document.createElement("div");
+        div.className = "history-day";
+        const pills = Object.entries(counts).map(([id, n]) => {
+          const sub = SUBSTANCES.find(s => s.id === id);
+          return `<span class="pill" style="border:1px solid ${sub?.color}44">${sub?.emoji} ${sub?.label} × ${n}</span>`;
+        }).join("");
+        div.innerHTML = `
+          <div class="history-day-title">${formatDate(day)} · ${dayEntries.length} total</div>
+          <div class="history-pills">${pills}</div>
+        `;
+        hl.appendChild(div);
+      });
+    }
+
+    // Export
+    const allDays = [...new Set(entries.map(e => e.date))].sort((a, b) => b.localeCompare(a));
+    const exportText = allDays.map(day => {
+      const dayEntries = entries.filter(e => e.date === day);
+      const counts = {};
+      dayEntries.forEach(e => { counts[e.substance] = (counts[e.substance] || 0) + 1; });
+      const summary = Object.entries(counts).map(([id, n]) => {
+        const sub = SUBSTANCES.find(s => s.id === id);
+        return `${sub?.emoji} ${sub?.label}: ${n}`;
+      }).join(", ");
+      const times = [...dayEntries].reverse().map(e => {
+        const sub = SUBSTANCES.find(s => s.id === e.substance);
+        return `  ${formatTime(e.logged_at)} — ${sub?.label}`;
+      }).join("\n");
+      return `📅 ${formatDate(day)}\n${summary}\n${times}`;
+    }).join("\n\n");
+    document.getElementById("export-box").textContent = exportText || "Nothing logged yet.";
+  }
+
+  function setView(name, btnEl) {
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("view-" + name).classList.add("active");
+    btnEl.classList.add("active");
+    currentView = name;
+  }
+
+  function copyExport() {
+    const text = document.getElementById("export-box").textContent;
+    navigator.clipboard.writeText(text).catch(() => {
+      // Fallback for older mobile browsers
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+    });
+  }
+
+  // Init
+  fetchEntries();
+</script>
+</body>
+</html>
